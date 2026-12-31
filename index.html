@@ -19,7 +19,7 @@ header p{color:#888;margin-top:4px;font-size:12px;letter-spacing:.02em}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#ffb000;margin-bottom:10px}
 .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:20px;padding:14px;border:1px solid #333;background:#0d0d0d}
 label{display:grid;gap:4px;color:#777;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
-label.check{display:flex;align-items:center;gap:8px;cursor:pointer;flex-direction:row}
+label.check{grid-column:1 / -1;display:flex;align-items:center;gap:8px;cursor:pointer;flex-direction:row;margin-top:2px}
 label.check input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;accent-color:#ffb000;background:transparent;border:1px solid #333;cursor:pointer;flex-shrink:0}
 label.check span{color:#777;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
 input,select,button{font:inherit;background:#141414;color:#e0e0e0;border:1px solid #333;padding:8px 10px;border-radius:0;outline:none;width:100%}
@@ -34,19 +34,27 @@ button.secondary:hover:not(:disabled){background:#ffb000;color:#0a0a0a}
 button.rec{background:#dc2626;border-color:#dc2626;color:#fff}
 button.rec:hover:not(:disabled){background:#ef4444;border-color:#ef4444}
 button.rec.on{background:#7f1d1d;border-color:#7f1d1d}
+button.on{background:#ffb000;color:#0a0a0a}
 .panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:700px){.panels{grid-template-columns:1fr}}
 .panel{padding:14px;border:1px solid #333;background:#0d0d0d;display:grid;gap:10px;align-content:start}
 .panel input[type=file]{padding:6px;font-size:11px}
-.recbar{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#141414;border:1px solid #222;font-size:11px}
-.recbar .t{font-variant-numeric:tabular-nums;color:#ffb000;min-width:52px;text-align:right}
-.meter{flex:1;height:10px;background:#141414;border:1px solid #333;position:relative;overflow:hidden}
+.file-row{display:flex;gap:4px;align-items:stretch}
+.file-row input{flex:1;min-width:0}
+.info-btn{width:28px;padding:0;background:transparent;color:#ffb000;border:1px solid #333;font-weight:bold;font-size:15px;line-height:1;cursor:pointer;flex:0 0 auto}
+.info-btn:hover{background:#ffb000;color:#0a0a0a;border-color:#ffb000}
+.recbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#141414;border:1px solid #222;font-size:11px}
+.recbar .t{font-variant-numeric:tabular-nums;color:#ffb000;min-width:48px;text-align:right;flex:0 0 auto}
+.recbar button{width:auto;flex:0 0 auto;padding:6px 10px;font-size:10px}
+.meter{flex:1;min-width:80px;height:14px;background:#141414;border:1px solid #333;position:relative;overflow:hidden}
 .meter-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:#4ade80;transition:width .06s linear}
 .meter-fill.hot{background:#fbbf24}
 .meter-fill.clip{background:#f87171}
 .status{padding:8px 10px;background:#141414;border:1px solid #222;font-size:11px;color:#888}
 .status.active{color:#ffb000;border-color:#ffb000}
 .status b{color:#e0e0e0}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row button{width:auto;flex:0 0 auto}
 #log{margin-top:20px;padding:10px;border:1px solid #333;background:#060606;font-size:11px;color:#888;max-height:140px;overflow:auto;white-space:pre-wrap;word-break:break-word;min-height:50px}
 .log-ok{color:#4ade80}
 .log-err{color:#f87171}
@@ -59,11 +67,25 @@ footer button{width:auto;padding:5px 12px;font-size:10px}
 .result-item a{color:#ffb000;text-decoration:none;font-weight:bold}
 .result-item a:hover{text-decoration:underline}
 .result-item .meta{color:#666;white-space:nowrap}
-.download-link{display:inline-block;padding:8px 12px;background:#ffb000;color:#0a0a0a;text-decoration:none;font-weight:bold;text-transform:uppercase;letter-spacing:.08em;font-size:11px}
-.download-link:hover{background:#ffc833}
+.download-link{display:inline-block;padding:8px 12px;background:#ffb000;color:#000;text-decoration:none;font-weight:bold;text-transform:uppercase;letter-spacing:.08em;font-size:11px;border:1px solid #ffb000}
+.download-link:hover{background:#ffc833;color:#000;border-color:#ffc833}
+.result-item a.download-link{color:#000;background:#ffb000}
+.result-item a.download-link:hover{background:#ffc833;color:#000}
 .pill{display:inline-block;padding:4px 8px;border:1px solid #333;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#888}
 .pill.ok{color:#4ade80;border-color:#4ade80}
 .pill.err{color:#f87171;border-color:#f87171}
+.player{display:grid;gap:6px}
+.player-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#141414;border:1px solid #222;padding:8px 10px}
+.player-row button{width:auto;padding:6px 10px;font-size:10px}
+.player-row .meta{margin-left:auto;color:#666;font-size:11px;white-space:nowrap}
+.player-progress{display:flex;gap:8px;align-items:center}
+.progress-bar{flex:1;height:6px;background:#141414;border:1px solid #333;overflow:hidden}
+.progress-fill{height:100%;background:#ffb000;width:0%;transition:width .1s linear}
+.progress-time{font-size:10px;color:#666;font-variant-numeric:tabular-nums;min-width:68px;text-align:right}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-backdrop[hidden]{display:none}
+.modal{background:#0d0d0d;border:1px solid #ffb000;padding:20px;max-width:400px;width:100%}
+.modal p{margin-bottom:14px;color:#e0e0e0;line-height:1.6;font-size:13px}
 </style>
 </head>
 <body>
@@ -106,14 +128,17 @@ footer button{width:auto;padding:5px 12px;font-size:10px}
     </label>
     <label class="check">
       <input type="checkbox" id="compress" checked>
-      <span>compress</span>
+      <span>compress (deflate)</span>
     </label>
   </div>
 
   <div class="panels">
     <section class="panel">
       <h2>Tape Saver</h2>
-      <input type="file" id="saveFiles" multiple>
+      <div class="file-row">
+        <input type="file" id="saveFiles" multiple>
+        <button id="infoBtn" class="info-btn" title="What gets unpacked?">?</button>
+      </div>
       <button id="saveBtn">Encode</button>
       <div id="saveOutput"></div>
     </section>
@@ -121,6 +146,7 @@ footer button{width:auto;padding:5px 12px;font-size:10px}
     <section class="panel">
       <h2>Tape Reader</h2>
       <div class="recbar">
+        <button id="monBtn" class="secondary">○ Mon</button>
         <span class="t" id="recTime">0:00</span>
         <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
         <button id="recBtn" class="rec">● Rec</button>
@@ -128,7 +154,10 @@ footer button{width:auto;padding:5px 12px;font-size:10px}
       </div>
       <input type="file" id="readFile" accept="audio/*">
       <div class="status" id="readStatus">no audio</div>
-      <button id="decodeBtn" disabled>Decode</button>
+      <div class="row">
+        <button id="decodeBtn" disabled>Decode</button>
+        <button id="deleteBtn" class="secondary" disabled>Delete</button>
+      </div>
       <div id="readOutput"></div>
     </section>
   </div>
@@ -140,6 +169,13 @@ footer button{width:auto;padding:5px 12px;font-size:10px}
   <a href="https://github.com/fluoroom/tapemax.git" target="_blank" rel="noopener">github.com/fluoroom/tapemax</a>
   <button id="installBtn" class="secondary">Install</button>
 </footer>
+
+<div class="modal-backdrop" id="infoModal" hidden>
+  <div class="modal">
+    <p>Pack files like tar and zip get unpacked for per-file processing.</p>
+    <button id="infoClose">OK</button>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -1044,13 +1080,22 @@ async function idbLoad() {
   }
 }
 
+async function idbClear() {
+  try {
+    const db = await openIDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('audio', 'readwrite');
+      tx.objectStore('audio').delete('current');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {}
+}
+
 async function persistAudio(audio) {
   if (!audio) return;
-  await idbSave({
-    samples: audio.samples,
-    rate: audio.rate,
-    label: audio.label
-  });
+  await idbSave({ samples: audio.samples, rate: audio.rate, label: audio.label });
 }
 
 async function restoreAudio() {
@@ -1058,14 +1103,35 @@ async function restoreAudio() {
   if (!saved || !saved.samples) return;
   const samples = saved.samples instanceof Float32Array ? saved.samples : new Float32Array(saved.samples);
   if (!samples.length) return;
-  currentAudio = {
-    samples,
-    rate: saved.rate,
-    label: saved.label || 'restored'
-  };
+  currentAudio = { samples, rate: saved.rate, label: saved.label || 'restored' };
   updateReadStatus();
   $('#recTime').textContent = fmtTime(samples.length / saved.rate);
   log(`restored audio from previous session (${fmtTime(samples.length / saved.rate)})`);
+}
+
+// ---------- config persistence ----------
+const CONFIG_KEY = 'tapemax-config';
+function saveConfig() {
+  try {
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({
+      password: $('#password').value,
+      baud: $('#baud').value,
+      redundancy: $('#redundancy').value,
+      rate: $('#rate').value,
+      compress: $('#compress').checked,
+    }));
+  } catch (e) {}
+}
+function loadConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
+    if (!saved) return;
+    if (typeof saved.password === 'string') $('#password').value = saved.password;
+    if (saved.baud !== undefined) $('#baud').value = String(saved.baud);
+    if (saved.redundancy !== undefined) $('#redundancy').value = String(saved.redundancy);
+    if (saved.rate !== undefined) $('#rate').value = String(saved.rate);
+    if (saved.compress !== undefined) $('#compress').checked = !!saved.compress;
+  } catch (e) {}
 }
 
 // ---------- audio I/O ----------
@@ -1073,28 +1139,41 @@ let encodedSamples = null;
 let encodedRate = null;
 let encodedWav = null;
 
+// player state
 let playerCtx = null;
 let playerSource = null;
+let playerBuffer = null;
+let playerDuration = 0;
+let playerPaused = false;
+let playerPausedAt = 0;
+let playerStartCtxTime = 0;
+let playerOffset = 0;
+let progressTimer = null;
 
-let recordCtx = null;
-let recordStream = null;
-let recordSource = null;
-let recordNode = null;
+// mic / recording state
+let micStream = null;
+let micCtx = null;
+let micSource = null;
+let micNode = null;
+let monitoring = false;
+let recording = false;
 let recordChunks = [];
 let recordStart = 0;
 let recordLevel = 0;
-let recordTimer = null;
+let levelLoopId = null;
 
 let currentAudio = null;
 
 const fmtTime = sec => {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2,'0')}`;
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2,'0')}`;
 };
 
+// ---------- meter ----------
 function updateMeter() {
   const fill = $('#meterFill');
+  if (!fill) return;
   const db = 20 * Math.log10(Math.max(1e-6, recordLevel));
   const pct = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
   fill.style.width = pct + '%';
@@ -1102,11 +1181,31 @@ function updateMeter() {
   fill.classList.toggle('clip', pct > 95);
 }
 
-async function startRecording(desiredRate) {
-  if (recordStream) return;
+function startLevelLoop() {
+  if (levelLoopId) return;
+  const tick = () => {
+    updateMeter();
+    if (recording) {
+      const elapsed = (performance.now() - recordStart) / 1000;
+      $('#recTime').textContent = fmtTime(elapsed);
+    }
+    levelLoopId = requestAnimationFrame(tick);
+  };
+  levelLoopId = requestAnimationFrame(tick);
+}
+
+function stopLevelLoop() {
+  if (levelLoopId) { cancelAnimationFrame(levelLoopId); levelLoopId = null; }
+  updateMeter();
+}
+
+// ---------- mic ----------
+async function openMic() {
+  if (micStream) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error('getUserMedia unavailable (needs HTTPS or localhost)');
   }
+  const cfg = getCfg();
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -1114,73 +1213,100 @@ async function startRecording(desiredRate) {
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl: false,
-        sampleRate: desiredRate,
+        sampleRate: cfg.rate,
       }
     });
   } catch (e) {
     throw new Error('mic/line-in access denied: ' + e.message);
   }
   let ctx;
-  try {
-    ctx = new AudioContext({ sampleRate: desiredRate });
-  } catch (e) {
-    ctx = new AudioContext();
-  }
+  try { ctx = new AudioContext({ sampleRate: cfg.rate }); }
+  catch (e) { ctx = new AudioContext(); }
   if (ctx.state === 'suspended') await ctx.resume();
   const actualRate = ctx.sampleRate;
-  if (actualRate !== desiredRate) {
-    log(`soundcard: requested ${desiredRate} Hz, got ${actualRate} Hz`, 'warn');
-  } else {
-    log(`soundcard: ${actualRate} Hz`);
-  }
+  log(actualRate === cfg.rate ? `soundcard: ${actualRate} Hz` : `soundcard: requested ${cfg.rate} Hz, got ${actualRate} Hz`, actualRate === cfg.rate ? 'ok' : 'warn');
+
   const src = ctx.createMediaStreamSource(stream);
   const node = ctx.createScriptProcessor(4096, 1, 1);
-  recordChunks = [];
   node.onaudioprocess = (e) => {
     const input = e.inputBuffer.getChannelData(0);
     let sum = 0;
     for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
     recordLevel = Math.sqrt(sum / input.length);
-    recordChunks.push(new Float32Array(input));
-    const output = e.outputBuffer.getChannelData(0);
-    output.fill(0);
+    if (recording) recordChunks.push(new Float32Array(input));
+    e.outputBuffer.getChannelData(0).fill(0);
   };
   src.connect(node);
   node.connect(ctx.destination);
 
-  recordCtx = ctx;
-  recordStream = stream;
-  recordSource = src;
-  recordNode = node;
-  recordStart = performance.now();
-  recordLevel = 0;
+  micStream = stream;
+  micCtx = ctx;
+  micSource = src;
+  micNode = node;
+}
 
+async function closeMic() {
+  if (micNode) { try { micNode.disconnect(); } catch {} micNode = null; }
+  if (micSource) { try { micSource.disconnect(); } catch {} micSource = null; }
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (micCtx) { try { await micCtx.close(); } catch {} micCtx = null; }
+  recordLevel = 0;
+  updateMeter();
+}
+
+function updateMicButtons() {
+  const monBtn = $('#monBtn');
+  const recBtn = $('#recBtn');
+  const stopBtn = $('#stopRecBtn');
+  if (recording) {
+    monBtn.disabled = true;
+    recBtn.disabled = true;
+    stopBtn.disabled = false;
+    $('#decodeBtn').disabled = true;
+  } else {
+    monBtn.disabled = false;
+    recBtn.disabled = false;
+    stopBtn.disabled = true;
+    monBtn.textContent = monitoring ? '● Mon' : '○ Mon';
+    monBtn.classList.toggle('on', monitoring);
+  }
+}
+
+async function startMonitoring() {
+  await openMic();
+  monitoring = true;
+  startLevelLoop();
+  updateMicButtons();
+  log('monitoring mic…');
+}
+
+async function stopMonitoring() {
+  await closeMic();
+  monitoring = false;
+  stopLevelLoop();
+  updateMicButtons();
+}
+
+async function startRecording() {
+  if (recording) return;
+  await openMic();
+  recording = true;
+  monitoring = false;
+  recordChunks = [];
+  recordStart = performance.now();
+  startLevelLoop();
   $('#recBtn').classList.add('on');
-  $('#recBtn').disabled = true;
-  $('#stopRecBtn').disabled = false;
-  $('#decodeBtn').disabled = true;
   $('#readStatus').textContent = 'recording…';
   $('#readStatus').className = 'status active';
-
-  const tick = () => {
-    updateMeter();
-    const elapsed = (performance.now() - recordStart) / 1000;
-    $('#recTime').textContent = fmtTime(elapsed);
-    recordTimer = requestAnimationFrame(tick);
-  };
-  recordTimer = requestAnimationFrame(tick);
+  updateMicButtons();
 }
 
 async function stopRecording() {
-  if (!recordCtx) return;
-  const rate = recordCtx.sampleRate;
-  if (recordTimer) { cancelAnimationFrame(recordTimer); recordTimer = null; }
-  if (recordNode) { try { recordNode.disconnect(); } catch {} recordNode = null; }
-  if (recordSource) { try { recordSource.disconnect(); } catch {} recordSource = null; }
-  if (recordStream) { recordStream.getTracks().forEach(t => t.stop()); recordStream = null; }
-  const ctx = recordCtx;
-  recordCtx = null;
-  try { await ctx.close(); } catch {}
+  if (!recording) return;
+  recording = false;
+  stopLevelLoop();
+  const rate = micCtx ? micCtx.sampleRate : getCfg().rate;
+  const elapsed = (performance.now() - recordStart) / 1000;
 
   const total = recordChunks.reduce((n, c) => n + c.length, 0);
   const samples = new Float32Array(total);
@@ -1188,33 +1314,36 @@ async function stopRecording() {
   for (const c of recordChunks) { samples.set(c, o); o += c.length; }
   recordChunks = [];
 
-  const elapsed = (performance.now() - recordStart) / 1000;
+  await closeMic();
+  monitoring = false;
+
   $('#recBtn').classList.remove('on');
-  $('#recBtn').disabled = false;
-  $('#stopRecBtn').disabled = true;
   $('#recTime').textContent = fmtTime(elapsed);
-  recordLevel = 0;
-  updateMeter();
+  updateMicButtons();
 
   currentAudio = { samples, rate, label: 'live recording' };
-  log(`recorded ${fmtTime(elapsed)} (${samples.length.toLocaleString()} samples @ ${rate} Hz)`);
+  log(`recorded ${fmtTime(elapsed)} (${samples.length.toLocaleString()} samples @ ${rate} Hz)`, 'ok');
   updateReadStatus();
   await persistAudio(currentAudio);
 }
 
+// ---------- reader status / delete ----------
 function updateReadStatus() {
   const status = $('#readStatus');
   const btn = $('#decodeBtn');
+  const del = $('#deleteBtn');
   if (!currentAudio) {
     status.textContent = 'no audio';
     status.className = 'status';
     btn.disabled = true;
+    if (del) del.disabled = true;
     return;
   }
   const dur = currentAudio.samples.length / currentAudio.rate;
   status.innerHTML = `<b>${currentAudio.label}</b> / ${fmtTime(dur)} @ ${currentAudio.rate} Hz`;
   status.className = 'status active';
   btn.disabled = false;
+  if (del) del.disabled = false;
 }
 
 async function loadAudioFile(file) {
@@ -1237,41 +1366,107 @@ async function loadAudioFile(file) {
   await persistAudio(currentAudio);
 }
 
+// ---------- player ----------
+function currentPosition() {
+  if (!playerCtx) return 0;
+  if (playerPaused) return playerPausedAt;
+  return playerOffset + (playerCtx.currentTime - playerStartCtxTime);
+}
+
+function startSourceAt(offsetSec) {
+  if (!playerCtx || !playerBuffer) return;
+  const src = playerCtx.createBufferSource();
+  src.buffer = playerBuffer;
+  src.connect(playerCtx.destination);
+  src.onended = () => {
+    if (playerSource === src && !playerPaused) {
+      stopPlayback();
+    }
+  };
+  try { src.start(0, offsetSec); } catch {}
+  playerSource = src;
+  playerStartCtxTime = playerCtx.currentTime;
+  playerOffset = offsetSec;
+  if (!progressTimer) startProgressLoop();
+}
+
+function startProgressLoop() {
+  const tick = () => {
+    if (!playerCtx) { progressTimer = null; return; }
+    const t = currentPosition();
+    const fill = $('#progressFill');
+    const ptime = $('#progressTime');
+    if (fill) fill.style.width = Math.min(100, (t / Math.max(0.001, playerDuration)) * 100) + '%';
+    if (ptime) ptime.textContent = `${fmtTime(t)} / ${fmtTime(playerDuration)}`;
+    progressTimer = requestAnimationFrame(tick);
+  };
+  progressTimer = requestAnimationFrame(tick);
+}
+
+function stopProgressLoop() {
+  if (progressTimer) { cancelAnimationFrame(progressTimer); progressTimer = null; }
+}
+
 async function playThroughSoundcard(samples, sr) {
-  if (playerCtx) await stopPlayback();
+  await stopPlayback();
   let ctx;
-  try {
-    ctx = new AudioContext({ sampleRate: sr });
-  } catch (e) {
-    ctx = new AudioContext();
-  }
+  try { ctx = new AudioContext({ sampleRate: sr }); }
+  catch (e) { ctx = new AudioContext(); }
   if (ctx.state === 'suspended') await ctx.resume();
   if (ctx.sampleRate !== sr) {
     log(`player: requested ${sr} Hz, context is ${ctx.sampleRate} Hz (browser resamples)`, 'warn');
   }
   const buf = ctx.createBuffer(1, samples.length, sr);
   buf.copyToChannel(samples, 0);
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  src.connect(ctx.destination);
-  src.onended = () => {
-    if (playerCtx === ctx) {
-      try { ctx.close(); } catch {}
-      playerCtx = null;
-      playerSource = null;
-      updatePlayBtn();
-    }
-  };
-  src.start();
+
   playerCtx = ctx;
-  playerSource = src;
-  log(`playing ${(samples.length/sr).toFixed(1)} s @ ${sr} Hz`);
-  updatePlayBtn();
+  playerBuffer = buf;
+  playerDuration = samples.length / sr;
+  playerPaused = false;
+  playerPausedAt = 0;
+  playerOffset = 0;
+
+  startSourceAt(0);
+  updatePlayerUI();
+  log(`playing ${playerDuration.toFixed(1)} s @ ${sr} Hz`);
+}
+
+async function pausePlayback() {
+  if (!playerCtx || playerPaused) return;
+  playerPausedAt = currentPosition();
+  playerPaused = true;
+  if (playerSource) {
+    try { playerSource.onended = null; playerSource.stop(); } catch {}
+    playerSource = null;
+  }
+  updatePlayerUI();
+}
+
+async function resumePlayback() {
+  if (!playerCtx || !playerPaused) return;
+  playerPaused = false;
+  startSourceAt(playerPausedAt);
+  updatePlayerUI();
+}
+
+async function backToStart() {
+  if (!playerCtx) return;
+  if (playerSource) {
+    try { playerSource.onended = null; playerSource.stop(); } catch {}
+    playerSource = null;
+  }
+  if (playerPaused) {
+    playerPausedAt = 0;
+    updatePlayerUI();
+  } else {
+    startSourceAt(0);
+    updatePlayerUI();
+  }
 }
 
 async function stopPlayback() {
   if (playerSource) {
-    try { playerSource.stop(); } catch {}
+    try { playerSource.onended = null; playerSource.stop(); } catch {}
     playerSource = null;
   }
   if (playerCtx) {
@@ -1279,16 +1474,37 @@ async function stopPlayback() {
     playerCtx = null;
     try { await ctx.close(); } catch {}
   }
-  updatePlayBtn();
+  playerBuffer = null;
+  playerPaused = false;
+  playerPausedAt = 0;
+  playerOffset = 0;
+  stopProgressLoop();
+  updatePlayerUI();
 }
 
-function updatePlayBtn() {
-  const btn = $('#playBtn');
-  if (!btn) return;
-  if (playerCtx) {
-    btn.textContent = '■ Stop';
+function updatePlayerUI() {
+  const playBtn = $('#playBtn');
+  const pauseBtn = $('#pauseBtn');
+  const backBtn = $('#backBtn');
+  const fill = $('#progressFill');
+  const ptime = $('#progressTime');
+  if (!playBtn) return;
+
+  if (!playerCtx) {
+    playBtn.textContent = '▶ Play';
+    playBtn.disabled = false;
+    if (pauseBtn) { pauseBtn.textContent = '⏸ Pause'; pauseBtn.disabled = true; }
+    if (backBtn) backBtn.disabled = true;
+    if (fill) fill.style.width = '0%';
+    if (ptime) ptime.textContent = `0:00 / ${fmtTime(playerDuration)}`;
   } else {
-    btn.textContent = '▶ Play';
+    playBtn.textContent = '■ Stop';
+    playBtn.disabled = false;
+    if (pauseBtn) {
+      pauseBtn.textContent = playerPaused ? '▶ Resume' : '⏸ Pause';
+      pauseBtn.disabled = false;
+    }
+    if (backBtn) backBtn.disabled = false;
   }
 }
 
@@ -1334,29 +1550,72 @@ $('#saveBtn').addEventListener('click', async () => {
     encodedSamples = samples;
     encodedRate = cfg.rate;
     encodedWav = wavBlob(samples, cfg.rate);
+    playerDuration = samples.length / cfg.rate;
+
+    const player = document.createElement('div');
+    player.className = 'player';
 
     const row = document.createElement('div');
-    row.className = 'result-item';
+    row.className = 'player-row';
+
     const playBtn = document.createElement('button');
     playBtn.id = 'playBtn';
     playBtn.className = 'secondary';
-    playBtn.style.width = 'auto';
-    playBtn.style.padding = '6px 12px';
     playBtn.textContent = '▶ Play';
     playBtn.addEventListener('click', async () => {
-      if (playerCtx) {
-        await stopPlayback();
-      } else {
-        await playThroughSoundcard(encodedSamples, encodedRate);
-      }
+      if (playerCtx) await stopPlayback();
+      else await playThroughSoundcard(encodedSamples, encodedRate);
     });
-    row.appendChild(playBtn);
-    row.appendChild(makeDownload(encodedWav, 'tapemax.wav', '⬇ wav'));
+
+    const pauseBtn = document.createElement('button');
+    pauseBtn.id = 'pauseBtn';
+    pauseBtn.className = 'secondary';
+    pauseBtn.textContent = '⏸ Pause';
+    pauseBtn.disabled = true;
+    pauseBtn.addEventListener('click', async () => {
+      if (!playerCtx) return;
+      if (playerPaused) await resumePlayback();
+      else await pausePlayback();
+    });
+
+    const backBtn = document.createElement('button');
+    backBtn.id = 'backBtn';
+    backBtn.className = 'secondary';
+    backBtn.textContent = '⏮';
+    backBtn.title = 'Back to start';
+    backBtn.disabled = true;
+    backBtn.addEventListener('click', async () => { await backToStart(); });
+
+    const dl = makeDownload(encodedWav, 'tapemax.wav', '⬇ wav');
+
     const meta = document.createElement('span');
     meta.className = 'meta';
     meta.textContent = `${(samples.length / encodedRate).toFixed(1)} s / ${(encodedWav.size/1024/1024).toFixed(2)} MB`;
+
+    row.appendChild(playBtn);
+    row.appendChild(pauseBtn);
+    row.appendChild(backBtn);
+    row.appendChild(dl);
     row.appendChild(meta);
-    $('#saveOutput').appendChild(row);
+
+    const progress = document.createElement('div');
+    progress.className = 'player-progress';
+    const bar = document.createElement('div');
+    bar.className = 'progress-bar';
+    const fill = document.createElement('div');
+    fill.className = 'progress-fill';
+    fill.id = 'progressFill';
+    bar.appendChild(fill);
+    const ptime = document.createElement('span');
+    ptime.className = 'progress-time';
+    ptime.id = 'progressTime';
+    ptime.textContent = `0:00 / ${fmtTime(playerDuration)}`;
+    progress.appendChild(bar);
+    progress.appendChild(ptime);
+
+    player.appendChild(row);
+    player.appendChild(progress);
+    $('#saveOutput').appendChild(player);
   } catch (e) {
     log(e.message, 'err');
     const p = document.createElement('span');
@@ -1368,15 +1627,28 @@ $('#saveBtn').addEventListener('click', async () => {
   }
 });
 
-// record
-$('#recBtn').addEventListener('click', async () => {
+// monitor
+$('#monBtn').addEventListener('click', async () => {
   try {
-    const cfg = getCfg();
-    await startRecording(cfg.rate);
+    if (recording) return;
+    if (monitoring) await stopMonitoring();
+    else await startMonitoring();
   } catch (e) {
     log(e.message, 'err');
     $('#readStatus').textContent = e.message;
     $('#readStatus').className = 'status';
+  }
+});
+
+// record
+$('#recBtn').addEventListener('click', async () => {
+  try {
+    await startRecording();
+  } catch (e) {
+    log(e.message, 'err');
+    $('#readStatus').textContent = e.message;
+    $('#readStatus').className = 'status';
+    updateMicButtons();
   }
 });
 
@@ -1395,6 +1667,19 @@ $('#readFile').addEventListener('change', async () => {
     $('#readStatus').textContent = e.message;
     $('#readStatus').className = 'status';
   }
+});
+
+// delete
+$('#deleteBtn').addEventListener('click', async () => {
+  if (!currentAudio) return;
+  if (!confirm('Delete this audio? This cannot be undone.')) return;
+  await stopPlayback();
+  currentAudio = null;
+  await idbClear();
+  $('#recTime').textContent = '0:00';
+  $('#readFile').value = '';
+  updateReadStatus();
+  log('audio deleted', 'ok');
 });
 
 // decode
@@ -1434,6 +1719,21 @@ $('#decodeBtn').addEventListener('click', async () => {
   }
 });
 
+// ? modal
+$('#infoBtn').addEventListener('click', () => { $('#infoModal').hidden = false; });
+$('#infoClose').addEventListener('click', () => { $('#infoModal').hidden = true; });
+$('#infoModal').addEventListener('click', e => { if (e.target === $('#infoModal')) $('#infoModal').hidden = true; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#infoModal').hidden) $('#infoModal').hidden = true;
+});
+
+// config persistence
+['password','baud','redundancy','rate','compress'].forEach(id => {
+  const el = $('#' + id);
+  el.addEventListener('input', saveConfig);
+  el.addEventListener('change', saveConfig);
+});
+
 // install
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => {
@@ -1465,6 +1765,8 @@ $('#installBtn').addEventListener('click', async () => {
 
 // init
 logEl.textContent = '';
+loadConfig();
+updateMicButtons();
 log('tapemax ready');
 restoreAudio().catch(e => log(`restore failed: ${e.message}`, 'warn'));
 })();
