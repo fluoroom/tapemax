@@ -15,11 +15,15 @@ body{
 }
 header{margin-bottom:20px;border-bottom:1px solid #333;padding-bottom:14px}
 h1{font-size:22px;font-weight:bold;letter-spacing:.08em;color:#ffb000}
-header p{color:#888;margin-top:2px;font-size:12px}
+header p{color:#888;margin-top:4px;font-size:12px;letter-spacing:.02em}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#ffb000;margin-bottom:10px}
 .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:20px;padding:14px;border:1px solid #333;background:#0d0d0d}
 label{display:grid;gap:4px;color:#777;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+label.check{display:flex;align-items:center;gap:8px;cursor:pointer;flex-direction:row}
+label.check input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;accent-color:#ffb000;background:transparent;border:1px solid #333;cursor:pointer;flex-shrink:0}
+label.check span{color:#777;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
 input,select,button{font:inherit;background:#141414;color:#e0e0e0;border:1px solid #333;padding:8px 10px;border-radius:0;outline:none;width:100%}
+input::placeholder{color:#444}
 input:focus,select:focus{border-color:#ffb000}
 button{cursor:pointer;background:#ffb000;color:#0a0a0a;border-color:#ffb000;font-weight:bold;text-transform:uppercase;letter-spacing:.1em;padding:10px 14px}
 button:hover:not(:disabled){background:#ffc833;border-color:#ffc833}
@@ -34,9 +38,6 @@ button.rec.on{background:#7f1d1d;border-color:#7f1d1d}
 @media(max-width:700px){.panels{grid-template-columns:1fr}}
 .panel{padding:14px;border:1px solid #333;background:#0d0d0d;display:grid;gap:10px;align-content:start}
 .panel input[type=file]{padding:6px;font-size:11px}
-.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.row > *{flex:1;min-width:0}
-.row button{width:auto;flex:0 0 auto;padding:8px 12px}
 .recbar{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#141414;border:1px solid #222;font-size:11px}
 .recbar .t{font-variant-numeric:tabular-nums;color:#ffb000;min-width:52px;text-align:right}
 .meter{flex:1;height:10px;background:#141414;border:1px solid #333;position:relative;overflow:hidden}
@@ -63,20 +64,19 @@ footer button{width:auto;padding:5px 12px;font-size:10px}
 .pill{display:inline-block;padding:4px 8px;border:1px solid #333;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#888}
 .pill.ok{color:#4ade80;border-color:#4ade80}
 .pill.err{color:#f87171;border-color:#f87171}
-.hint{color:#555;font-size:10px;line-height:1.4}
 </style>
 </head>
 <body>
 
 <header>
   <h1>tapemax</h1>
-  <p>cassette storage · par2 · aes-256</p>
+  <p>files → deflate-raw → aes-256-gcm → par2 → fsk → tape</p>
 </header>
 
 <main>
   <div class="settings">
     <label>Password
-      <input type="password" id="password" autocomplete="off" spellcheck="false">
+      <input type="password" id="password" placeholder="empty = no encryption" autocomplete="off" spellcheck="false">
     </label>
     <label>Baud
       <select id="baud">
@@ -103,6 +103,10 @@ footer button{width:auto;padding:5px 12px;font-size:10px}
         <option value="48000" selected>48000</option>
         <option value="96000">96000</option>
       </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" id="compress" checked>
+      <span>compress</span>
     </label>
   </div>
 
@@ -278,11 +282,6 @@ async function inflateRaw(bytes) {
 }
 
 // ---------- tar ----------
-function writeOctal(buf, off, len, value) {
-  const s = value.toString(8).padStart(len-1, '0').slice(-(len-1));
-  for (let i = 0; i < len-1; i++) buf[off+i] = s.charCodeAt(i) || 48;
-  buf[off+len-1] = 0;
-}
 function readCString(buf, off, len) {
   let end = off;
   while (end < off+len && buf[end] !== 0) end++;
@@ -355,16 +354,18 @@ async function parseZip(bytes) {
 }
 
 // ---------- archive TMX1 ----------
-async function packArchive(files) {
+async function packArchive(files, compress) {
   const parts = [];
   parts.push(te.encode('TMX1'));
   parts.push(u32(files.length));
   for (const f of files) {
     let stored = f.data, flags = 0;
-    try {
-      const c = await deflateRaw(f.data);
-      if (c.length < f.data.length) { stored = c; flags = 1; }
-    } catch {}
+    if (compress) {
+      try {
+        const c = await deflateRaw(f.data);
+        if (c.length < f.data.length) { stored = c; flags = 1; }
+      } catch {}
+    }
     const nameBytes = te.encode(f.name);
     parts.push(u16(nameBytes.length));
     parts.push(nameBytes);
@@ -922,8 +923,8 @@ async function encode(files, cfg) {
   const entries = await unpackUploaded(files);
   log(`${entries.length} entries after unpack`);
 
-  log('compressing per-file + packing archive…');
-  let archive = await packArchive(entries);
+  log(cfg.compress ? 'compressing per-file → packing archive…' : 'packing archive (no compression)…');
+  let archive = await packArchive(entries, cfg.compress);
   log(`archive: ${archive.length.toLocaleString()} B`);
 
   let blob = archive;
@@ -933,6 +934,8 @@ async function encode(files, cfg) {
     encMeta = await encryptData(archive, cfg.password);
     blob = encMeta.ct;
     log(`ciphertext: ${blob.length.toLocaleString()} B`);
+  } else {
+    log('encryption: off (no password)');
   }
 
   log(`par2 (${cfg.redundancy}%)…`);
@@ -996,6 +999,75 @@ async function runDecode(audio, cfg) {
   return files;
 }
 
+// ---------- IDB (tape reader persistence) ----------
+async function openIDB() {
+  if (!('indexedDB' in window)) throw new Error('IndexedDB not available');
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('tapemax-db', 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('audio')) db.createObjectStore('audio');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbSave(data) {
+  try {
+    const db = await openIDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('audio', 'readwrite');
+      tx.objectStore('audio').put(data, 'current');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {
+    log(`idb save failed: ${e.message}`, 'warn');
+  }
+}
+
+async function idbLoad() {
+  try {
+    const db = await openIDB();
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction('audio', 'readonly');
+      const req = tx.objectStore('audio').get('current');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return result;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function persistAudio(audio) {
+  if (!audio) return;
+  await idbSave({
+    samples: audio.samples,
+    rate: audio.rate,
+    label: audio.label
+  });
+}
+
+async function restoreAudio() {
+  const saved = await idbLoad();
+  if (!saved || !saved.samples) return;
+  const samples = saved.samples instanceof Float32Array ? saved.samples : new Float32Array(saved.samples);
+  if (!samples.length) return;
+  currentAudio = {
+    samples,
+    rate: saved.rate,
+    label: saved.label || 'restored'
+  };
+  updateReadStatus();
+  $('#recTime').textContent = fmtTime(samples.length / saved.rate);
+  log(`restored audio from previous session (${fmtTime(samples.length / saved.rate)})`);
+}
+
 // ---------- audio I/O ----------
 let encodedSamples = null;
 let encodedRate = null;
@@ -1013,7 +1085,7 @@ let recordStart = 0;
 let recordLevel = 0;
 let recordTimer = null;
 
-let currentAudio = null;   // { samples, rate, label }
+let currentAudio = null;
 
 const fmtTime = sec => {
   const m = Math.floor(sec / 60);
@@ -1124,9 +1196,10 @@ async function stopRecording() {
   recordLevel = 0;
   updateMeter();
 
-  currentAudio = { samples, rate, label: `live · ${fmtTime(elapsed)} @ ${rate} Hz` };
+  currentAudio = { samples, rate, label: 'live recording' };
   log(`recorded ${fmtTime(elapsed)} (${samples.length.toLocaleString()} samples @ ${rate} Hz)`);
   updateReadStatus();
+  await persistAudio(currentAudio);
 }
 
 function updateReadStatus() {
@@ -1139,7 +1212,7 @@ function updateReadStatus() {
     return;
   }
   const dur = currentAudio.samples.length / currentAudio.rate;
-  status.innerHTML = `<b>${currentAudio.label}</b> · ${fmtTime(dur)}`;
+  status.innerHTML = `<b>${currentAudio.label}</b> / ${fmtTime(dur)} @ ${currentAudio.rate} Hz`;
   status.className = 'status active';
   btn.disabled = false;
 }
@@ -1161,6 +1234,7 @@ async function loadAudioFile(file) {
   currentAudio = { samples: mono, rate: sr, label: file.name };
   log(`loaded: ${mono.length.toLocaleString()} samples @ ${sr} Hz`);
   updateReadStatus();
+  await persistAudio(currentAudio);
 }
 
 async function playThroughSoundcard(samples, sr) {
@@ -1229,6 +1303,7 @@ function getCfg() {
     space: bc.space,
     redundancy: Number($('#redundancy').value),
     rate: Number($('#rate').value),
+    compress: $('#compress').checked,
   };
 }
 
@@ -1279,7 +1354,7 @@ $('#saveBtn').addEventListener('click', async () => {
     row.appendChild(makeDownload(encodedWav, 'tapemax.wav', '⬇ wav'));
     const meta = document.createElement('span');
     meta.className = 'meta';
-    meta.textContent = `${(samples.length / encodedRate).toFixed(1)} s · ${(encodedWav.size/1024/1024).toFixed(2)} MB`;
+    meta.textContent = `${(samples.length / encodedRate).toFixed(1)} s / ${(encodedWav.size/1024/1024).toFixed(2)} MB`;
     row.appendChild(meta);
     $('#saveOutput').appendChild(row);
   } catch (e) {
@@ -1391,6 +1466,7 @@ $('#installBtn').addEventListener('click', async () => {
 // init
 logEl.textContent = '';
 log('tapemax ready');
+restoreAudio().catch(e => log(`restore failed: ${e.message}`, 'warn'));
 })();
 </script>
 </body>
