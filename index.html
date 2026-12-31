@@ -34,7 +34,6 @@ button.secondary:hover:not(:disabled){background:#ffb000;color:#0a0a0a}
 button.rec{background:#dc2626;border-color:#dc2626;color:#fff}
 button.rec:hover:not(:disabled){background:#ef4444;border-color:#ef4444}
 button.rec.on{background:#7f1d1d;border-color:#7f1d1d}
-button.on{background:#ffb000;color:#0a0a0a}
 .panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:700px){.panels{grid-template-columns:1fr}}
 .panel{padding:14px;border:1px solid #333;background:#0d0d0d;display:grid;gap:10px;align-content:start}
@@ -50,6 +49,7 @@ button.on{background:#ffb000;color:#0a0a0a}
 .meter-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:#4ade80;transition:width .06s linear}
 .meter-fill.hot{background:#fbbf24}
 .meter-fill.clip{background:#f87171}
+.meter-label{font-size:9px;color:#555;text-transform:uppercase;letter-spacing:.1em;flex:0 0 auto}
 .status{padding:8px 10px;background:#141414;border:1px solid #222;font-size:11px;color:#888}
 .status.active{color:#ffb000;border-color:#ffb000}
 .status b{color:#e0e0e0}
@@ -146,8 +146,8 @@ footer button{width:auto;padding:5px 12px;font-size:10px}
     <section class="panel">
       <h2>Tape Reader</h2>
       <div class="recbar">
-        <button id="monBtn" class="secondary">○ Mon</button>
         <span class="t" id="recTime">0:00</span>
+        <span class="meter-label">VU</span>
         <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
         <button id="recBtn" class="rec">● Rec</button>
         <button id="stopRecBtn" class="secondary" disabled>■ Stop</button>
@@ -1155,7 +1155,6 @@ let micStream = null;
 let micCtx = null;
 let micSource = null;
 let micNode = null;
-let monitoring = false;
 let recording = false;
 let recordChunks = [];
 let recordStart = 0;
@@ -1170,7 +1169,7 @@ const fmtTime = sec => {
   return `${m}:${String(s % 60).padStart(2,'0')}`;
 };
 
-// ---------- meter ----------
+// ---------- VU meter ----------
 function updateMeter() {
   const fill = $('#meterFill');
   if (!fill) return;
@@ -1196,6 +1195,7 @@ function startLevelLoop() {
 
 function stopLevelLoop() {
   if (levelLoopId) { cancelAnimationFrame(levelLoopId); levelLoopId = null; }
+  recordLevel = 0;
   updateMeter();
 }
 
@@ -1254,57 +1254,41 @@ async function closeMic() {
   updateMeter();
 }
 
-function updateMicButtons() {
-  const monBtn = $('#monBtn');
+function updateRecordButtons() {
   const recBtn = $('#recBtn');
   const stopBtn = $('#stopRecBtn');
+  const decodeBtn = $('#decodeBtn');
+  const deleteBtn = $('#deleteBtn');
   if (recording) {
-    monBtn.disabled = true;
     recBtn.disabled = true;
+    recBtn.classList.add('on');
     stopBtn.disabled = false;
-    $('#decodeBtn').disabled = true;
+    decodeBtn.disabled = true;
+    deleteBtn.disabled = true;
   } else {
-    monBtn.disabled = false;
     recBtn.disabled = false;
+    recBtn.classList.remove('on');
     stopBtn.disabled = true;
-    monBtn.textContent = monitoring ? '● Mon' : '○ Mon';
-    monBtn.classList.toggle('on', monitoring);
+    decodeBtn.disabled = !currentAudio;
+    deleteBtn.disabled = !currentAudio;
   }
-}
-
-async function startMonitoring() {
-  await openMic();
-  monitoring = true;
-  startLevelLoop();
-  updateMicButtons();
-  log('monitoring mic…');
-}
-
-async function stopMonitoring() {
-  await closeMic();
-  monitoring = false;
-  stopLevelLoop();
-  updateMicButtons();
 }
 
 async function startRecording() {
   if (recording) return;
   await openMic();
   recording = true;
-  monitoring = false;
   recordChunks = [];
   recordStart = performance.now();
   startLevelLoop();
-  $('#recBtn').classList.add('on');
   $('#readStatus').textContent = 'recording…';
   $('#readStatus').className = 'status active';
-  updateMicButtons();
+  updateRecordButtons();
 }
 
 async function stopRecording() {
   if (!recording) return;
   recording = false;
-  stopLevelLoop();
   const rate = micCtx ? micCtx.sampleRate : getCfg().rate;
   const elapsed = (performance.now() - recordStart) / 1000;
 
@@ -1314,36 +1298,30 @@ async function stopRecording() {
   for (const c of recordChunks) { samples.set(c, o); o += c.length; }
   recordChunks = [];
 
+  stopLevelLoop();
   await closeMic();
-  monitoring = false;
-
-  $('#recBtn').classList.remove('on');
   $('#recTime').textContent = fmtTime(elapsed);
-  updateMicButtons();
 
   currentAudio = { samples, rate, label: 'live recording' };
   log(`recorded ${fmtTime(elapsed)} (${samples.length.toLocaleString()} samples @ ${rate} Hz)`, 'ok');
   updateReadStatus();
+  updateRecordButtons();
   await persistAudio(currentAudio);
 }
 
-// ---------- reader status / delete ----------
+// ---------- reader status ----------
 function updateReadStatus() {
   const status = $('#readStatus');
-  const btn = $('#decodeBtn');
-  const del = $('#deleteBtn');
   if (!currentAudio) {
     status.textContent = 'no audio';
     status.className = 'status';
-    btn.disabled = true;
-    if (del) del.disabled = true;
+    updateRecordButtons();
     return;
   }
   const dur = currentAudio.samples.length / currentAudio.rate;
   status.innerHTML = `<b>${currentAudio.label}</b> / ${fmtTime(dur)} @ ${currentAudio.rate} Hz`;
   status.className = 'status active';
-  btn.disabled = false;
-  if (del) del.disabled = false;
+  updateRecordButtons();
 }
 
 async function loadAudioFile(file) {
@@ -1627,19 +1605,6 @@ $('#saveBtn').addEventListener('click', async () => {
   }
 });
 
-// monitor
-$('#monBtn').addEventListener('click', async () => {
-  try {
-    if (recording) return;
-    if (monitoring) await stopMonitoring();
-    else await startMonitoring();
-  } catch (e) {
-    log(e.message, 'err');
-    $('#readStatus').textContent = e.message;
-    $('#readStatus').className = 'status';
-  }
-});
-
 // record
 $('#recBtn').addEventListener('click', async () => {
   try {
@@ -1648,7 +1613,7 @@ $('#recBtn').addEventListener('click', async () => {
     log(e.message, 'err');
     $('#readStatus').textContent = e.message;
     $('#readStatus').className = 'status';
-    updateMicButtons();
+    updateRecordButtons();
   }
 });
 
@@ -1766,7 +1731,7 @@ $('#installBtn').addEventListener('click', async () => {
 // init
 logEl.textContent = '';
 loadConfig();
-updateMicButtons();
+updateRecordButtons();
 log('tapemax ready');
 restoreAudio().catch(e => log(`restore failed: ${e.message}`, 'warn'));
 })();
