@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParTape — cassette data with PAR2 + FSK</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0f17;
+    --card: #121925;
+    --card2: #0f1622;
+    --line: #233044;
+    --text: #e8eef7;
+    --muted: #93a4bb;
+    --accent: #7dd3fc;
+    --accent2: #a78bfa;
+    --good: #34d399;
+    --bad: #fb7185;
+    --warn: #fbbf24;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background:
+      radial-gradient(1200px 700px at 10% -10%, rgba(125,211,252,.12), transparent 55%),
+      radial-gradient(900px 600px at 100% 0%, rgba(167,139,250,.12), transparent 50%),
+      var(--bg);
+    color: var(--text);
+  }
+  .app { max-width: 1180px; margin: 0 auto; padding: 28px 18px 60px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); letter-spacing: -.04em; }
+  .tagline { color: var(--muted); margin: 6px 0 0; max-width: 680px; line-height: 1.5; }
+  .badge { font-family: var(--mono); font-size: 12px; color: var(--accent); border: 1px solid rgba(125,211,252,.35); background: rgba(125,211,252,.08); padding: 6px 9px; border-radius: 999px; white-space: nowrap; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.025), transparent 60%), var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.22);
+  }
+  .settings { margin-bottom: 18px; }
+  .settings summary { cursor: pointer; font-weight: 650; color: #dbeafe; }
+  .settings summary::marker { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0 0 14px; }
+  .fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  @media (max-width: 760px) { .fields { grid-template-columns: repeat(2, 1fr); } }
+  label { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+  input[type=number], input[type=text] {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: #0a111c;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+  }
+  input[type=number]:focus, input[type=text]:focus { border-color: rgba(125,211,252,.6); box-shadow: 0 0 0 3px rgba(125,211,252,.12); }
+  .drop {
+    border: 1.5px dashed rgba(125,211,252,.35);
+    background: rgba(125,211,252,.035);
+    border-radius: 14px;
+    padding: 22px 16px;
+    text-align: center;
+    transition: .18s ease;
+    cursor: pointer;
+  }
+  .drop.over { border-color: var(--accent); background: rgba(125,211,252,.09); transform: translateY(-1px); }
+  .drop strong { display: block; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: 13px; }
+  .filelist { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; max-height: 150px; overflow: auto; }
+  .filelist li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 12px; color: #cbd5e1; background: #0a111c; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+  .filelist .size { color: var(--muted); white-space: nowrap; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  button {
+    border: 0;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    color: #05111d;
+    background: linear-gradient(135deg, var(--accent), #bae6fd);
+    transition: .15s ease;
+  }
+  button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  button:disabled { opacity: .45; cursor: not-allowed; transform: none; filter: none; }
+  button.secondary { background: rgba(255,255,255,.07); color: var(--text); border: 1px solid var(--line); }
+  .result { margin-top: 14px; display: grid; gap: 10px; }
+  .result audio { width: 100%; }
+  .result a.download {
+    display: inline-flex; align-items: center; justify-content: center;
+    text-decoration: none; color: #05111d; font-weight: 750; font-size: 13px;
+    background: linear-gradient(135deg, #86efac, #bbf7d0);
+    border-radius: 11px; padding: 11px 14px;
+  }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; color: var(--muted); }
+  .pill.good { color: var(--good); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.07); }
+  .pill.bad { color: var(--bad); border-color: rgba(251,113,133,.35); background: rgba(251,113,133,.07); }
+  .pill.warn { color: var(--warn); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.07); }
+  .logcard { margin-top: 18px; }
+  .log {
+    margin: 0; padding: 14px; min-height: 120px; max-height: 280px; overflow: auto;
+    background: #070c14; border: 1px solid var(--line); border-radius: 12px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.55; color: #b6c7dc;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .log .ok { color: var(--good); }
+  .log .err { color: var(--bad); }
+  .log .warn { color: var(--warn); }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 10px; }
+  .tiny { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  details > .fields { margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>ParTape</h1>
+      <p class="tagline">Client-only cassette data tool. Creates a tar archive, adds PAR2 recovery (default 20%), modulates the result as FSK with a sync-byte preamble, and surrounds it with custom start/end tones for reliable decoding.</p>
+    </div>
+    <span class="badge">offline · no upload · Web Audio</span>
+  </header>
+
+  <section class="card settings">
+    <details open>
+      <summary>Modem, tone, and PAR2 settings</summary>
+      <div class="fields">
+        <label>Baud
+          <input id="baud" type="number" value="1200" min="50" step="1">
+        </label>
+        <label>Mark frequency Hz (1)
+          <input id="markFreq" type="number" value="1200" min="100" step="1">
+        </label>
+        <label>Space frequency Hz (0)
+          <input id="spaceFreq" type="number" value="2200" min="100" step="1">
+        </label>
+        <label>Sync byte (hex)
+          <input id="syncByte" type="text" value="0x55">
+        </label>
+        <label>Start tone Hz
+          <input id="startFreq" type="number" value="900" min="100" step="1">
+        </label>
+        <label>Start tone ms
+          <input id="startMs" type="number" value="250" min="50" step="10">
+        </label>
+        <label>End tone Hz
+          <input id="endFreq" type="number" value="500" min="100" step="1">
+        </label>
+        <label>End tone ms
+          <input id="endMs" type="number" value="300" min="50" step="10">
+        </label>
+        <label>Gap ms
+          <input id="gapMs" type="number" value="60" min="0" step="5">
+        </label>
+        <label>PAR2 redundancy %
+          <input id="redundancy" type="number" value="20" min="0" max="100" step="1">
+        </label>
+        <label>PAR2 slice size (0=auto)
+          <input id="sliceSize" type="number" value="0" min="0" step="4">
+        </label>
+        <label>Sample rate
+          <input id="sampleRate" type="number" value="44100" min="8000" step="1">
+        </label>
+      </div>
+      <p class="hint">Use frequencies that are well separated. Start/end tones should not equal the mark or space frequency. 1200 baud with 1200/2200 Hz is the classic Bell-202-style minimodem default. 300 baud with 1200/2400 Hz is closer to Kansas City Standard territory.</p>
+    </details>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <h2>Encode to cassette WAV</h2>
+      <p class="sub">Files are packed into a tar archive, protected by PAR2, wrapped in a small container, then sent as an 8N1 FSK stream with a 16-byte sync preamble.</p>
+
+      <div class="drop" id="drop">
+        <strong>Drop files here</strong>
+        <span>or click to choose files. They will be stored inside <code>archive.tar</code>.</span>
+      </div>
+      <input id="files" type="file" multiple hidden>
+      <ul class="filelist" id="fileList"></ul>
+
+      <div class="actions">
+        <button id="encodeBtn">Build cassette WAV</button>
+        <button id="clearFilesBtn" class="secondary">Clear files</button>
+      </div>
+
+      <div class="result" id="encodeResult"></div>
+    </article>
+
+    <article class="card">
+      <h2>Decode from audio</h2>
+      <p class="sub">Upload the WAV produced above, or a clean recording. The decoder detects the start tone, finds the sync-byte preamble, decodes the FSK stream until the end tone, verifies PAR2, repairs the tar if needed, and extracts the files.</p>
+
+      <div class="drop" id="audioDrop">
+        <strong>Drop WAV / audio here</strong>
+        <span>or click to choose a file. Best results come from the WAV generated by this page.</span>
+      </div>
+      <input id="audioFile" type="file" accept="audio/*,.wav" hidden>
+
+      <div class="actions">
+        <button id="decodeBtn">Decode &amp; repair</button>
+        <button id="clearAudioBtn" class="secondary">Clear audio</button>
+      </div>
+
+      <div class="result" id="decodeResult"></div>
+    </article>
+  </section>
+
+  <section class="card logcard">
+    <h2>Run log</h2>
+    <pre class="log" id="log">Ready.</pre>
+  </section>
+
+  <p class="tiny">ParTape 1.0 · The PAR2 packets use the standard packet framing and GF(2<sup>16</sup>) Reed–Solomon matrix. The FSK framing is UART-style 8N1 (start bit 0, 8 data bits LSB-first, stop bit 1), which is the same general framing used by minimodem.</p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- small helpers ----------
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const te = new TextEncoder();
+  const td = new TextDecoder();
+  const logEl = $('#log');
+
+  function log(msg, cls = '') {
+    const line = document.createElement('span');
+    if (cls) line.className = cls;
+    line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function concat(...parts) {
+    const total = parts.reduce((n, p) => n + p.length, 0);
+    const out = new Uint8Array(total);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  }
+
+  function u32(n) {
+    const b = new Uint8Array(4);
+    new DataView(b.buffer).setUint32(0, n >>> 0, true);
+    return b;
+  }
+
+  function u64(n) {
+    const b = new Uint8Array(8);
+    new DataView(b.buffer).setBigUint64(0, BigInt(n), true);
+    return b;
+  }
+
+  function readU32(bytes, off) {
+    return new DataView(bytes.buffer, bytes.byteOffset + off, 4).getUint32(0, true);
+  }
+
+  function readU64(bytes, off) {
+    return Number(new DataView(bytes.buffer, bytes.byteOffset + off, 8).getBigUint64(0, true));
+  }
+
+  function equalBytes(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  function hex(bytes) {
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function pad4(bytes) {
+    const n = (4 - (bytes.length % 4)) % 4;
+    if (n === 0) return bytes;
+    const out = new Uint8Array(bytes.length + n);
+    out.set(bytes);
+    return out;
+  }
+
+  function ascii16(s) {
+    const b = new Uint8Array(16);
+    b.set(te.encode(s).subarray(0, 16));
+    return b;
+  }
+
+  function findBytes(haystack, needle) {
+    outer: for (let i = 0; i + needle.length <= haystack.length; i++) {
+      for (let j = 0; j < needle.length; j++) {
+        if (haystack[i + j] !== needle[j]) continue outer;
+      }
+      return i;
+    }
+    return -1;
+  }
+
+  // ---------- MD5 (pure JS) ----------
+  function rol32(x, c) { return ((x << c) | (x >>> (32 - c))) >>> 0; }
+
+  function md5(bytes) {
+    const K = new Uint32Array(64);
+    for (let i = 0; i < 64; i++) {
+      K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+    }
+    const S = [
+      7,12,17,22, 7,12,17,22, 7,12,17,22, 7,12,17,22,
+      5,9,14,20, 5,9,14,20, 5,9,14,20, 5,9,14,20,
+      4,11,16,23, 4,11,16,23, 4,11,16,23, 4,11,16,23,
+      6,10,15,21, 6,10,15,21, 6,10,15,21, 6,10,15,21
+    ];
+
+    const len = bytes.length;
+    const padded = new Uint8Array((((len + 8) >> 6) << 6) + 64);
+    padded.set(bytes);
+    padded[len] = 0x80;
+
+    const bitLen = BigInt(len) * 8n;
+    const pdv = new DataView(padded.buffer);
+    pdv.setUint32(padded.length - 8, Number(bitLen & 0xffffffffn), true);
+    pdv.setUint32(padded.length - 4, Number(bitLen >> 32n), true);
+
+    let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+    const M = new Uint32Array(16);
+
+    for (let off = 0; off < padded.length; off += 64) {
+      for (let i = 0; i < 16; i++) M[i] = pdv.getUint32(off + i * 4, true);
+      let A = a0, B = b0, C = c0, D = d0;
+
+      for (let i = 0; i < 64; i++) {
+        let F, g;
+        if (i < 16) { F = (B & C) | (~B & D); g = i; }
+        else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+        else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+        else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+
+        F = (F + A + K[i] + M[g]) >>> 0;
+        A = D; D = C; C = B;
+        B = (B + rol32(F, S[i])) >>> 0;
+      }
+
+      a0 = (a0 + A) >>> 0;
+      b0 = (b0 + B) >>> 0;
+      c0 = (c0 + C) >>> 0;
+      d0 = (d0 + D) >>> 0;
+    }
+
+    const out = new Uint8Array(16);
+    const odv = new DataView(out.buffer);
+    odv.setUint32(0, a0, true);
+    odv.setUint32(4, b0, true);
+    odv.setUint32(8, c0, true);
+    odv.setUint32(12, d0, true);
+    return out;
+  }
+
+  // ---------- CRC32 ----------
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  // ---------- tar (USTAR) ----------
+  function writeOctal(buf, off, len, value) {
+    const s = value.toString(8).padStart(len - 1, '0').slice(-(len - 1));
+    for (let i = 0; i < len - 1; i++) buf[off + i] = s.charCodeAt(i) || 48;
+    buf[off + len - 1] = 0;
+  }
+
+  function readCString(buf, off, len) {
+    let end = off;
+    while (end < off + len && buf[end] !== 0) end++;
+    return td.decode(buf.subarray(off, end));
+  }
+
+  function splitTarName(name) {
+    const raw = te.encode(name);
+    if (raw.length <= 100) return { name: raw, prefix: new Uint8Array(0) };
+    let cut = -1;
+    for (let i = Math.min(raw.length - 1, 154); i >= 0; i--) {
+      if (raw[i] === 47) { cut = i; break; }
+    }
+    if (cut <= 0 || raw.length - cut - 1 > 100) return { name: raw.subarray(0, 100), prefix: new Uint8Array(0) };
+    return { name: raw.subarray(cut + 1), prefix: raw.subarray(0, cut) };
+  }
+
+  function createTar(entries) {
+    const chunks = [];
+    for (const entry of entries) {
+      const { name, prefix } = splitTarName(entry.name || 'file.bin');
+      const header = new Uint8Array(512);
+
+      header.set(name.subarray(0, 100), 0);
+      writeOctal(header, 100, 8, 0o644);
+      writeOctal(header, 108, 8, 0);
+      writeOctal(header, 116, 8, 0);
+      writeOctal(header, 124, 12, entry.data.length);
+      writeOctal(header, 136, 12, Math.floor(Date.now() / 1000));
+      header.fill(32, 148, 156);
+      header[156] = 48; // '0'
+      header.set(te.encode('ustar'), 257);
+      header[262] = 0;
+      header.set(te.encode('00'), 263);
+      header.set(prefix.subarray(0, 155), 345);
+
+      let sum = 0;
+      for (const b of header) sum += b;
+      const cs = sum.toString(8).padStart(6, '0');
+      for (let i = 0; i < 6; i++) header[148 + i] = cs.charCodeAt(i);
+      header[154] = 0;
+      header[155] = 32;
+
+      chunks.push(header);
+      chunks.push(entry.data);
+      const pad = (512 - (entry.data.length % 512)) % 512;
+      if (pad) chunks.push(new Uint8Array(pad));
+    }
+    chunks.push(new Uint8Array(1024));
+    return concat(...chunks);
+  }
+
+  function parseTar(bytes) {
+    const entries = [];
+    let off = 0;
+    while (off + 512 <= bytes.length) {
+      const header = bytes.subarray(off, off + 512);
+      if (header.every(b => b === 0)) break;
+
+      let name = readCString(header, 0, 100);
+      const prefix = readCString(header, 345, 155);
+      if (prefix) name = prefix + '/' + name;
+
+      const size = parseInt(readCString(header, 124, 12).trim() || '0', 8) || 0;
+      const type = String.fromCharCode(header[156] || 48);
+      off += 512;
+
+      if (type === '0' || type === '\0') {
+        const safe = name.replace(/^\/+/, '').split('/').filter(p => p && p !== '.' && p !== '..').join('/') || 'file.bin';
+        entries.push({ name: safe, data: bytes.subarray(off, off + size) });
+      }
+      off += Math.ceil(size / 512) * 512;
+    }
+    return entries;
+  }
+
+  // ---------- PAR2 / GF(2^16) ----------
+  const PAR2_MAGIC = new Uint8Array([0x50,0x41,0x52,0x32,0x00,0x50,0x4b,0x54]); // "PAR2\0PKT"
+  const T_MAIN = ascii16('PAR 2.0\0Main\0\0\0\0');
+  const T_FILEDESC = ascii16('PAR 2.0\0FileDesc');
+  const T_IFSC = ascii16('PAR 2.0\0IFSC\0\0\0\0');
+  const T_RECV = ascii16('PAR 2.0\0RecvSlic');
+  const T_CREATOR = ascii16('PAR 2.0\0Creator\0');
+
+  const GF_EXP = new Uint16Array(131070);
+  const GF_LOG = new Uint16Array(65536);
+
+  (function initGF() {
+    let x = 1;
+    for (let i = 0; i < 65535; i++) {
+      GF_EXP[i] = x;
+      GF_LOG[x] = i;
+      x <<= 1;
+      if (x & 0x10000) x ^= 0x1100B;
+    }
+    for (let i = 65535; i < 131070; i++) GF_EXP[i] = GF_EXP[i - 65535];
+  })();
+
+  function gfMul(a, b) {
+    if (!a || !b) return 0;
+    return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+  }
+
+  function gfInv(a) {
+    return GF_EXP[65535 - GF_LOG[a]];
+  }
+
+  function gfPow(a, e) {
+    if (e === 0) return 1;
+    if (a === 0) return 0;
+    return GF_EXP[(GF_LOG[a] * e) % 65535];
+  }
+
+  function par2Bases(count) {
+    const out = new Uint16Array(count);
+    let c = 0;
+    for (let n = 1; c < count; n++) {
+      if (n % 3 === 0 || n % 5 === 0 || n % 17 === 0 || n % 257 === 0) continue;
+      out[c++] = GF_EXP[n % 65535];
+    }
+    return out;
+  }
+
+  function autoSliceSize(n) {
+    let s = Math.ceil(n / 64);
+    s = Math.max(4096, Math.ceil(s / 4) * 4);
+    s = Math.min(s, 65536);
+    return s;
+  }
+
+  function makePacket(type, body, setId) {
+    const len = 64 + body.length;
+    const hash = md5(concat(setId, type, body));
+    const header = new Uint8Array(64);
+    header.set(PAR2_MAGIC, 0);
+    new DataView(header.buffer).setBigUint64(8, BigInt(len), true);
+    header.set(hash, 16);
+    header.set(setId, 32);
+    header.set(type, 48);
+    return concat(header, body);
+  }
+
+  function typeEq(a, b) { return equalBytes(a, b); }
+
+  function createPar2(data, redundancyPct, sliceSizeOpt) {
+    const sliceSize = sliceSizeOpt || autoSliceSize(data.length);
+    const nSlices = Math.ceil(data.length / sliceSize);
+    const recoveryCount = Math.max(0, Math.ceil(nSlices * redundancyPct / 100));
+
+    const paddedData = new Uint8Array(nSlices * sliceSize);
+    paddedData.set(data);
+
+    const fileName = 'archive.tar';
+    const nameRaw = te.encode(fileName);
+    const hashFull = md5(data);
+    const hash16k = md5(data.subarray(0, Math.min(16384, data.length)));
+    const fileId = md5(concat(hash16k, u64(data.length), nameRaw));
+
+    const mainBody = concat(u64(sliceSize), u32(1), u32(0), fileId);
+    const setId = md5(mainBody);
+
+    const mainPacket = makePacket(T_MAIN, mainBody, setId);
+
+    const fileDescBody = concat(
+      fileId,
+      hashFull,
+      hash16k,
+      u64(data.length),
+      pad4(nameRaw)
+    );
+    const fileDescPacket = makePacket(T_FILEDESC, fileDescBody, setId);
+
+    const ifscParts = [fileId];
+    for (let i = 0; i < nSlices; i++) {
+      const slice = paddedData.subarray(i * sliceSize, (i + 1) * sliceSize);
+      ifscParts.push(md5(slice), u32(crc32(slice)));
+    }
+    const ifscPacket = makePacket(T_IFSC, concat(...ifscParts), setId);
+
+    const bases = par2Bases(nSlices);
+    const recoveryPackets = [];
+
+    for (let e = 0; e < recoveryCount; e++) {
+      const rec = new Uint8Array(sliceSize);
+      for (let i = 0; i < nSlices; i++) {
+        const coeff = gfPow(bases[i], e);
+        if (!coeff) continue;
+        const off = i * sliceSize;
+        for (let p = 0; p < sliceSize; p += 2) {
+          const w = paddedData[off + p] | (paddedData[off + p + 1] << 8);
+          const rw = gfMul(w, coeff);
+          rec[p] ^= rw & 0xff;
+          rec[p + 1] ^= (rw >> 8) & 0xff;
+        }
+      }
+      recoveryPackets.push(makePacket(T_RECV, concat(u32(e), rec), setId));
+    }
+
+    const creator = makePacket(T_CREATOR, pad4(te.encode('ParTape 1.0')), setId);
+
+    return {
+      par2: concat(mainPacket, fileDescPacket, ifscPacket, ...recoveryPackets, creator),
+      sliceSize,
+      nSlices,
+      recoveryCount,
+      setId
+    };
+  }
+
+  function parsePar2(bytes) {
+    const packets = [];
+    let pos = 0;
+
+    while (pos + 64 <= bytes.length) {
+      let found = false;
+      for (; pos + 64 <= bytes.length; pos++) {
+        if (equalBytes(bytes.subarray(pos, pos + 8), PAR2_MAGIC)) { found = true; break; }
+      }
+      if (!found) break;
+
+      const len = readU64(bytes, pos + 8);
+      if (len < 64 || pos + len > bytes.length) break;
+
+      const hash = bytes.subarray(pos + 16, pos + 32);
+      const setId = bytes.subarray(pos + 32, pos + 48);
+      const type = bytes.subarray(pos + 48, pos + 64);
+      const body = bytes.subarray(pos + 64, pos + len);
+
+      if (equalBytes(md5(concat(setId, type, body)), hash)) {
+        packets.push({ type, setId, body });
+      }
+      pos += len;
+    }
+    return packets;
+  }
+
+  function buildPar2Info(packets) {
+    const info = { main: null, files: new Map(), ifsc: new Map(), recovery: new Map() };
+
+    for (const p of packets) {
+      if (typeEq(p.type, T_MAIN)) {
+        const sliceSize = readU64(p.body, 0);
+        const nFiles = readU32(p.body, 8);
+        const ids = [];
+        for (let i = 0; i < nFiles; i++) ids.push(p.body.subarray(16 + i * 16, 16 + (i + 1) * 16));
+        info.main = { sliceSize, nFiles, ids };
+      } else if (typeEq(p.type, T_FILEDESC)) {
+        const id = p.body.subarray(0, 16);
+        const hashFull = p.body.subarray(16, 32);
+        const hash16k = p.body.subarray(32, 48);
+        const length = readU64(p.body, 48);
+        const nameBytes = p.body.subarray(56);
+        let end = nameBytes.indexOf(0);
+        if (end < 0) end = nameBytes.length;
+        const name = td.decode(nameBytes.subarray(0, end));
+        info.files.set(hex(id), { id, hashFull, hash16k, length, name });
+      } else if (typeEq(p.type, T_IFSC)) {
+        const id = p.body.subarray(0, 16);
+        const checks = [];
+        let off = 16;
+        while (off + 20 <= p.body.length) {
+          checks.push({
+            md5: p.body.subarray(off, off + 16),
+            crc: readU32(p.body, off + 16)
+          });
+          off += 20;
+        }
+        info.ifsc.set(hex(id), checks);
+      } else if (typeEq(p.type, T_RECV)) {
+        const exp = readU32(p.body, 0);
+        info.recovery.set(exp, p.body.subarray(4));
+      }
+    }
+    return info;
+  }
+
+  function invertGF(A) {
+    const n = A.length;
+    const aug = Array.from({ length: n }, (_, i) => {
+      const row = A[i].slice();
+      for (let j = 0; j < n; j++) row.push(i === j ? 1 : 0);
+      return row;
+    });
+
+    for (let col = 0; col < n; col++) {
+      let pivot = col;
+      while (pivot < n && aug[pivot][col] === 0) pivot++;
+      if (pivot === n) throw new Error('PAR2 matrix is singular');
+      if (pivot !== col) [aug[col], aug[pivot]] = [aug[pivot], aug[col]];
+
+      const inv = gfInv(aug[col][col]);
+      for (let j = 0; j < 2 * n; j++) aug[col][j] = gfMul(aug[col][j], inv);
+
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const f = aug[r][col];
+        if (!f) continue;
+        for (let j = 0; j < 2 * n; j++) {
+          aug[r][j] ^= gfMul(f, aug[col][j]);
+        }
+      }
+    }
+    return aug.map(row => row.slice(n));
+  }
+
+  function repairTar(info, tarBytes) {
+    const file = Array.from(info.files.values())[0];
+    if (!file) throw new Error('No PAR2 file description found');
+
+    const sliceSize = info.main.sliceSize;
+    const nSlices = Math.ceil(file.length / sliceSize);
+    const checks = info.ifsc.get(hex(file.id)) || [];
+
+    const status = new Array(nSlices).fill(false);
+    for (let i = 0; i < nSlices; i++) {
+      const slice = new Uint8Array(sliceSize);
+      const start = i * sliceSize;
+      if (start < tarBytes.length) {
+        slice.set(tarBytes.subarray(start, Math.min(start + sliceSize, tarBytes.length)));
+      }
+      if (i < checks.length) {
+        status[i] = equalBytes(md5(slice), checks[i].md5) && crc32(slice) === checks[i].crc;
+      }
+    }
+
+    const missing = [];
+    for (let i = 0; i < nSlices; i++) if (!status[i]) missing.push(i);
+    if (missing.length === 0) return tarBytes;
+    if (missing.length > info.recovery.size) {
+      throw new Error(`PAR2 cannot repair: ${missing.length} missing slices, ${info.recovery.size} recovery slices`);
+    }
+
+    const recs = Array.from(info.recovery.entries())
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, missing.length);
+
+    const bases = par2Bases(nSlices);
+    const A = recs.map(([exp]) => missing.map(i => gfPow(bases[i], exp)));
+    const inv = invertGF(A);
+
+    const coeff = recs.map(([exp]) => Array.from({ length: nSlices }, (_, i) => gfPow(bases[i], exp)));
+    const out = new Uint8Array(nSlices * sliceSize);
+    out.set(tarBytes);
+
+    const words = sliceSize / 2;
+    const m = missing.length;
+
+    for (let p = 0; p < words; p++) {
+      const rhs = new Uint16Array(m);
+      for (let j = 0; j < m; j++) {
+        let v = recs[j][1][p * 2] | (recs[j][1][p * 2 + 1] << 8);
+        for (let i = 0; i < nSlices; i++) {
+          if (!status[i]) continue;
+          const idx = i * sliceSize + p * 2;
+          const w = (tarBytes[idx] || 0) | ((tarBytes[idx + 1] || 0) << 8);
+          v ^= gfMul(w, coeff[j][i]);
+        }
+        rhs[j] = v;
+      }
+
+      for (let k = 0; k < m; k++) {
+        let v = 0;
+        for (let j = 0; j < m; j++) v ^= gfMul(inv[k][j], rhs[j]);
+        const idx = missing[k] * sliceSize + p * 2;
+        out[idx] = v & 0xff;
+        out[idx + 1] = (v >> 8) & 0xff;
+      }
+    }
+
+    const repaired = out.subarray(0, file.length);
+    if (!equalBytes(md5(repaired), file.hashFull)) {
+      throw new Error('PAR2 repair verification failed');
+    }
+    return repaired;
+  }
+
+  // ---------- container ----------
+  function makeContainer(tar, par2) {
+    return concat(
+      te.encode('PTAPE1'),
+      new Uint8Array([1, 0]),
+      u32(tar.length),
+      u32(par2.length),
+      tar,
+      par2
+    );
+  }
+
+  function parseContainer(bytes) {
+    if (!equalBytes(bytes.subarray(0, 6), te.encode('PTAPE1'))) {
+      throw new Error('Container magic not found');
+    }
+    const tarLen = readU32(bytes, 8);
+    const par2Len = readU32(bytes, 12);
+    const tar = bytes.subarray(16, 16 + tarLen);
+    const par2 = bytes.subarray(16 + tarLen, 16 + tarLen + par2Len);
+    return { tar, par2 };
+  }
+
+  // ---------- FSK / UART framing ----------
+  function frameBits(byte) {
+    const bits = [0]; // start bit
+    for (let i = 0; i < 8; i++) bits.push((byte >> i) & 1);
+    bits.push(1); // stop bit
+    return bits;
+  }
+
+  function appendFrames(bits, bytes) {
+    for (const b of bytes) bits.push(...frameBits(b));
+  }
+
+  function modulate(bits, cfg) {
+    const sr = cfg.sampleRate;
+    const spb = sr / cfg.baud;
+    const startSamples = Math.round(sr * cfg.startMs / 1000);
+    const gapSamples = Math.round(sr * cfg.gapMs / 1000);
+    const dataSamples = Math.round(bits.length * spb);
+    const endSamples = Math.round(sr * cfg.endMs / 1000);
+    const total = startSamples + gapSamples + dataSamples + gapSamples + endSamples;
+    const out = new Float32Array(total);
+
+    let phase = 0;
+    let pos = 0;
+
+    function tone(freq, count, amp = 0.8) {
+      const fade = Math.min(Math.floor(sr * 0.004), Math.floor(count / 2));
+      for (let n = 0; n < count; n++) {
+        let env = 1;
+        if (fade > 0) env = Math.min(1, n / fade, (count - 1 - n) / fade);
+        out[pos + n] = amp * env * Math.sin(phase);
+        phase += 2 * Math.PI * freq / sr;
+      }
+      pos += count;
+    }
+
+    tone(cfg.startFreq, startSamples);
+    pos += gapSamples;
+
+    let bitStart = 0;
+    for (let i = 0; i < bits.length; i++) {
+      const next = Math.round((i + 1) * spb);
+      const count = next - bitStart;
+      tone(bits[i] ? cfg.markFreq : cfg.spaceFreq, count, 0.75);
+      bitStart = next;
+    }
+
+    pos += gapSamples;
+    tone(cfg.endFreq, endSamples);
+    return out;
+  }
+
+  function wavBlob(samples, sr) {
+    const buffer = new ArrayBuffer(44 + samples.length * 2);
+    const dv = new DataView(buffer);
+    const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+
+    writeStr(0, 'RIFF');
+    dv.setUint32(4, 36 + samples.length * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true);
+    dv.setUint32(28, sr * 2, true);
+    dv.setUint16(32, 2, true);
+    dv.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    dv.setUint32(40, samples.length * 2, true);
+
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      dv.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  // ---------- FSK demod ----------
+  function goertzel(samples, start, length, freq, sr) {
+    if (start < 0) { length += start; start = 0; }
+    if (start + length > samples.length) length = samples.length - start;
+    if (length < 8) return 0;
+
+    const k = freq * length / sr;
+    const omega = 2 * Math.PI * k / length;
+    const coeff = 2 * Math.cos(omega);
+    let s0 = 0, s1 = 0, s2 = 0;
+
+    for (let i = 0; i < length; i++) {
+      const win = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (length - 1));
+      const x = samples[start + i] * win;
+      s0 = x + coeff * s1 - s2;
+      s2 = s1;
+      s1 = s0;
+    }
+    return s1 * s1 + s2 * s2 - coeff * s1 * s2;
+  }
+
+  function rms(samples, start, len) {
+    start = Math.max(0, start);
+    len = Math.min(len, samples.length - start);
+    if (len <= 0) return 0;
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += samples[start + i] * samples[start + i];
+    return Math.sqrt(sum / len);
+  }
+
+  function refineEdge(audio, start, end, fromEnd) {
+    const sr = audio.sampleRate;
+    const win = Math.max(32, Math.floor(sr * 0.002));
+    let max = 0;
+    for (let s = start; s + win <= end; s += win) max = Math.max(max, rms(audio, s, win));
+    const th = max * 0.30;
+    if (th <= 0) return fromEnd ? end : start;
+
+    if (fromEnd) {
+      for (let s = end - win; s >= start; s -= win) {
+        if (rms(audio, s, win) > th) return Math.min(audio.length, s + win);
+      }
+      return end;
+    }
+    for (let s = start; s + win <= end; s += win) {
+      if (rms(audio, s, win) > th) return s;
+    }
+    return start;
+  }
+
+  function findFirstRun(arr, ratio, minLen) {
+    const max = Math.max(...arr);
+    if (max <= 0) return null;
+    const th = max * ratio;
+    let cur = null;
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i] > th) {
+        if (!cur) cur = { a: i, b: i }; else cur.b = i;
+      } else if (cur) {
+        if (cur.b - cur.a + 1 >= minLen) return cur;
+        cur = null;
+      }
+    }
+    if (cur && cur.b - cur.a + 1 >= minLen) return cur;
+    return null;
+  }
+
+  function findLastRun(arr, ratio, minLen, from = 0) {
+    const slice = arr.slice(from);
+    const max = Math.max(...slice);
+    if (max <= 0) return null;
+    const th = max * ratio;
+    let cur = null, last = null;
+    for (let i = from; i < arr.length; i++) {
+      if (arr[i] > th) {
+        if (!cur) cur = { a: i, b: i }; else cur.b = i;
+      } else if (cur) {
+        if (cur.b - cur.a + 1 >= minLen) last = cur;
+        cur = null;
+      }
+    }
+    if (cur && cur.b - cur.a + 1 >= minLen) last = cur;
+    return last;
+  }
+
+  function detectTones(audio, cfg) {
+    const sr = audio.sampleRate;
+    const win = Math.max(64, Math.floor(sr * 0.01));
+    const hop = Math.max(1, Math.floor(sr * 0.002));
+    const startMag = [], endMag = [];
+
+    for (let s = 0; s + win <= audio.length; s += hop) {
+      startMag.push(goertzel(audio, s, win, cfg.startFreq, sr));
+      endMag.push(goertzel(audio, s, win, cfg.endFreq, sr));
+    }
+
+    const startRun = findFirstRun(startMag, 0.35, 2);
+    const endRun = findLastRun(endMag, 0.35, 2, startRun ? startRun.b : 0);
+
+    let startEnd = 0;
+    if (startRun) {
+      const s0 = startRun.a * hop;
+      const s1 = Math.min(audio.length, startRun.b * hop + win);
+      startEnd = refineEdge(audio, s0, s1, true);
+    }
+
+    let endStart = audio.length;
+    if (endRun) {
+      const s0 = endRun.a * hop;
+      const s1 = Math.min(audio.length, endRun.b * hop + win);
+      endStart = refineEdge(audio, s0, s1, false);
+    }
+
+    return { startEnd, endStart, foundStart: !!startRun, foundEnd: !!endRun };
+  }
+
+  function readBit(audio, center, spb, cfg) {
+    const win = Math.max(8, Math.floor(spb * 0.70));
+    const start = Math.floor(center - win / 2);
+    const m = goertzel(audio, start, win, cfg.markFreq, audio.sampleRate);
+    const s = goertzel(audio, start, win, cfg.spaceFreq, audio.sampleRate);
+    return m > s ? 1 : 0;
+  }
+
+  function demodulate(audio, cfg) {
+    const sr = audio.sampleRate;
+    const spb = sr / cfg.baud;
+    const { startEnd, endStart, foundStart, foundEnd } = detectTones(audio, cfg);
+
+    if (!foundStart) log('Warning: start tone not clearly detected; using fallback timing.', 'warn');
+    if (!foundEnd) log('Warning: end tone not clearly detected; decoding to end of file.', 'warn');
+
+    const gap = Math.floor(sr * cfg.gapMs / 1000);
+    const expectedDataStart = Math.max(0, startEnd + gap);
+    const dataEnd = Math.max(expectedDataStart, endStart - gap);
+
+    const syncFrame = frameBits(cfg.syncByte);
+    const syncBits = [];
+    for (let i = 0; i < 16; i++) syncBits.push(...syncFrame);
+
+    const searchLen = syncBits.length + 160;
+    const span = Math.ceil(spb * 3);
+    let best = null;
+
+    for (let ph = -span; ph <= span; ph++) {
+      const origin = expectedDataStart + ph;
+      const bits = [];
+      for (let i = 0; i < searchLen; i++) {
+        const center = origin + (i + 0.5) * spb;
+        if (center >= dataEnd) break;
+        bits.push(readBit(audio, center, spb, cfg));
+      }
+      if (bits.length < syncBits.length) continue;
+
+      let bestOff = -1, bestScore = -1;
+      for (let off = 0; off + syncBits.length <= bits.length; off++) {
+        let score = 0;
+        for (let k = 0; k < syncBits.length; k++) if (bits[off + k] === syncBits[k]) score++;
+        if (score > bestScore) { bestScore = score; bestOff = off; }
+      }
+      if (!best || bestScore > best.score) best = { ph, off: bestOff, score: bestScore };
+      if (bestScore === syncBits.length) break;
+    }
+
+    if (!best || best.score < syncBits.length * 0.90) {
+      throw new Error('Sync preamble not found. Check baud, mark/space frequencies, sync byte, and start tone.');
+    }
+
+    log(`Sync found: phase ${best.ph} samples, score ${best.score}/${syncBits.length}.`);
+
+    const dataStart = expectedDataStart + best.ph + (best.off + syncBits.length) * spb;
+    const bytes = [];
+    let frameStart = dataStart;
+
+    while (frameStart + 10 * spb <= dataEnd) {
+      let byte = 0;
+      for (let b = 0; b < 8; b++) {
+        const center = frameStart + (1 + b + 0.5) * spb;
+        byte |= readBit(audio, center, spb, cfg) << b;
+      }
+      bytes.push(byte);
+      frameStart += 10 * spb;
+    }
+
+    return new Uint8Array(bytes);
+  }
+
+  // ---------- configuration ----------
+  function readConfig() {
+    const syncText = $('#syncByte').value.trim();
+    let syncByte = parseInt(syncText, 16);
+    if (Number.isNaN(syncByte)) syncByte = 0x55;
+
+    return {
+      baud: Math.max(50, Number($('#baud').value) || 1200),
+      markFreq: Math.max(100, Number($('#markFreq').value) || 1200),
+      spaceFreq: Math.max(100, Number($('#spaceFreq').value) || 2200),
+      syncByte: syncByte & 0xff,
+      startFreq: Math.max(100, Number($('#startFreq').value) || 900),
+      startMs: Math.max(50, Number($('#startMs').value) || 250),
+      endFreq: Math.max(100, Number($('#endFreq').value) || 500),
+      endMs: Math.max(50, Number($('#endMs').value) || 300),
+      gapMs: Math.max(0, Number($('#gapMs').value) || 60),
+      redundancy: Math.max(0, Math.min(100, Number($('#redundancy').value) || 20)),
+      sliceSize: Math.max(0, Number($('#sliceSize').value) || 0),
+      sampleRate: Math.max(8000, Number($('#sampleRate').value) || 44100)
+    };
+  }
+
+  // ---------- encode ----------
+  async function encodeFiles(files, cfg) {
+    if (!files.length) throw new Error('Choose at least one file.');
+
+    log(`Reading ${files.length} file(s)…`);
+    const entries = [];
+    for (const f of files) {
+      const data = new Uint8Array(await f.arrayBuffer());
+      entries.push({ name: f.name, data });
+      log(`  ${f.name} — ${data.length.toLocaleString()} bytes`);
+    }
+
+    log('Creating tar archive…');
+    const tar = createTar(entries);
+    log(`tar archive: ${tar.length.toLocaleString()} bytes`);
+
+    log(`Creating PAR2 recovery set (${cfg.redundancy}% redundancy${cfg.sliceSize ? `, slice ${cfg.sliceSize} B` : ', auto slice'})…`);
+    const par = createPar2(tar, cfg.redundancy, cfg.sliceSize);
+    log(`PAR2: ${par.par2.length.toLocaleString()} bytes, ${par.nSlices} data slices, ${par.recoveryCount} recovery slices`);
+
+    const container = makeContainer(tar, par.par2);
+    log(`Container: ${container.length.toLocaleString()} bytes`);
+
+    const bits = [];
+    const syncFrame = frameBits(cfg.syncByte);
+    for (let i = 0; i < 16; i++) bits.push(...syncFrame);
+    appendFrames(bits, container);
+
+    log(`Modulating ${bits.length.toLocaleString()} bits at ${cfg.baud} baud…`);
+    const samples = modulate(bits, cfg);
+    const wav = wavBlob(samples, cfg.sampleRate);
+    log(`WAV ready: ${(wav.size / 1024 / 1024).toFixed(2)} MB, ${(samples.length / cfg.sampleRate).toFixed(1)} s`, 'ok');
+
+    return { wav, tar, par, container };
+  }
+
+  // ---------- decode ----------
+  async function decodeAudio(file, cfg) {
+    if (!file) throw new Error('Choose an audio file.');
+    log(`Decoding ${file.name}…`);
+
+    const arrayBuffer = await file.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let audioBuffer;
+    try {
+      audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    } finally {
+      await ctx.close().catch(() => {});
+    }
+
+    const sr = audioBuffer.sampleRate;
+    const ch = audioBuffer.numberOfChannels;
+    const mono = new Float32Array(audioBuffer.length);
+    for (let c = 0; c < ch; c++) {
+      const data = audioBuffer.getChannelData(c);
+      for (let i = 0; i < mono.length; i++) mono[i] += data[i] / ch;
+    }
+    log(`Audio: ${mono.length.toLocaleString()} samples, ${sr} Hz, ${ch} channel(s)`);
+
+    const raw = demodulate(mono, cfg);
+    log(`Demodulated ${raw.length.toLocaleString()} bytes`);
+
+    const magic = te.encode('PTAPE1');
+    const idx = findBytes(raw, magic);
+    if (idx < 0) throw new Error('PTAPE1 container not found in decoded bytes.');
+    if (idx > 0) log(`Skipped ${idx} leading byte(s).`, 'warn');
+
+    const { tar, par2 } = parseContainer(raw.subarray(idx));
+    log(`Container: tar=${tar.length.toLocaleString()} B, par2=${par2.length.toLocaleString()} B`);
+
+    let tarFinal = tar;
+
+    if (par2.length > 0) {
+      const packets = parsePar2(par2);
+      log(`PAR2 packets parsed: ${packets.length}`);
+      const info = buildPar2Info(packets);
+
+      if (info.main && info.files.size) {
+        try {
+          tarFinal = repairTar(info, tar);
+          if (tarFinal === tar) {
+            log('PAR2 verification: tar is intact.', 'ok');
+          } else {
+            log('PAR2 repair: tar was damaged and has been reconstructed.', 'ok');
+          }
+        } catch (e) {
+          log(`PAR2 warning: ${e.message}`, 'warn');
+          log('Falling back to the decoded tar without repair.', 'warn');
+        }
+      } else {
+        log('PAR2 metadata is incomplete; skipping verification.', 'warn');
+      }
+    }
+
+    let entries;
+    try {
+      entries = parseTar(tarFinal);
+      if (!entries.length) throw new Error('No files in tar');
+      log(`tar entries: ${entries.length}`, 'ok');
+    } catch (e) {
+      log(`tar parse warning: ${e.message}`, 'warn');
+      entries = [{ name: 'archive.tar', data: tarFinal }];
+    }
+
+    return { tarFinal, entries };
+  }
+
+  // ---------- UI ----------
+  let selectedFiles = [];
+  let selectedAudio = null;
+
+  function renderFileList() {
+    const list = $('#fileList');
+    list.innerHTML = '';
+    for (const f of selectedFiles) {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${escapeHtml(f.name)}</span><span class="size">${f.size.toLocaleString()} B</span>`;
+      list.appendChild(li);
+    }
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function downloadLink(blob, name, text) {
+    const a = document.createElement('a');
+    a.className = 'download';
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.textContent = text;
+    return a;
+  }
+
+  function bindDrop(zone, input, onFiles) {
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('over');
+      if (e.dataTransfer.files && e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files));
+    });
+    input.addEventListener('change', () => {
+      if (input.files && input.files.length) onFiles(Array.from(input.files));
+    });
+  }
+
+  function setBusy(btn, busy) {
+    btn.disabled = busy;
+    btn.textContent = busy ? 'Working…' : btn.dataset.label || btn.textContent;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    // Encode
+    bindDrop($('#drop'), $('#files'), files => {
+      selectedFiles = files;
+      renderFileList();
+      $('#encodeResult').innerHTML = '';
+    });
+
+    $('#clearFilesBtn').addEventListener('click', () => {
+      selectedFiles = [];
+      $('#files').value = '';
+      renderFileList();
+      $('#encodeResult').innerHTML = '';
+    });
+
+    $('#encodeBtn').addEventListener('click', async () => {
+      const btn = $('#encodeBtn');
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+      setBusy(btn, true);
+      $('#encodeResult').innerHTML = '';
+      try {
+        const cfg = readConfig();
+        const result = await encodeFiles(selectedFiles, cfg);
+
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.src = URL.createObjectURL(result.wav);
+        $('#encodeResult').appendChild(audio);
+        $('#encodeResult').appendChild(downloadLink(result.wav, 'partape-cassette.wav', 'Download cassette WAV'));
+
+        const pill = document.createElement('span');
+        pill.className = 'pill good';
+        pill.textContent = `WAV ready · ${(result.wav.size / 1024 / 1024).toFixed(2)} MB · ${result.par.recoveryCount} recovery slices`;
+        $('#encodeResult').appendChild(pill);
+      } catch (e) {
+        log(e.message, 'err');
+        const pill = document.createElement('span');
+        pill.className = 'pill bad';
+        pill.textContent = e.message;
+        $('#encodeResult').appendChild(pill);
+      } finally {
+        setBusy(btn, false);
+      }
+    });
+
+    // Decode
+    bindDrop($('#audioDrop'), $('#audioFile'), files => {
+      selectedAudio = files[0];
+      $('#audioDrop').querySelector('strong').textContent = selectedAudio ? selectedAudio.name : 'Drop WAV / audio here';
+      $('#decodeResult').innerHTML = '';
+    });
+
+    $('#clearAudioBtn').addEventListener('click', () => {
+      selectedAudio = null;
+      $('#audioFile').value = '';
+      $('#audioDrop').querySelector('strong').textContent = 'Drop WAV / audio here';
+      $('#decodeResult').innerHTML = '';
+    });
+
+    $('#decodeBtn').addEventListener('click', async () => {
+      const btn = $('#decodeBtn');
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+      setBusy(btn, true);
+      $('#decodeResult').innerHTML = '';
+      try {
+        const cfg = readConfig();
+        const result = await decodeAudio(selectedAudio, cfg);
+
+        const pill = document.createElement('span');
+        pill.className = 'pill good';
+        pill.textContent = `Decoded · ${result.entries.length} file(s)`;
+        $('#decodeResult').appendChild(pill);
+
+        for (const entry of result.entries) {
+          const blob = new Blob([entry.data], { type: 'application/octet-stream' });
+          const row = document.createElement('div');
+          row.style.display = 'flex';
+          row.style.gap = '8px';
+          row.style.alignItems = 'center';
+          row.style.flexWrap = 'wrap';
+          row.appendChild(downloadLink(blob, entry.name.split('/').pop() || 'file.bin', `Download ${entry.name}`));
+          const meta = document.createElement('span');
+          meta.className = 'tiny';
+          meta.textContent = `${entry.data.length.toLocaleString()} B`;
+          row.appendChild(meta);
+          $('#decodeResult').appendChild(row);
+        }
+
+        if (result.entries.length !== 1 || result.entries[0].name !== 'archive.tar') {
+          const tarBlob = new Blob([result.tarFinal], { type: 'application/x-tar' });
+          $('#decodeResult').appendChild(downloadLink(tarBlob, 'repaired-archive.tar', 'Download repaired tar'));
+        }
+      } catch (e) {
+        log(e.message, 'err');
+        const pill = document.createElement('span');
+        pill.className = 'pill bad';
+        pill.textContent = e.message;
+        $('#decodeResult').appendChild(pill);
+      } finally {
+        setBusy(btn, false);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
